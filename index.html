@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vision BI · Gestión de Clientes</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0d0f12;
+      --ink-soft: #3a3d45;
+      --ink-muted: #7a7e8a;
+      --paper: #f5f3ef;
+      --paper-warm: #ede9e1;
+      --accent: #c8401a;
+      --accent-light: #f0e8e4;
+      --accent-2: #1a4fc8;
+      --success: #1a8a4f;
+      --success-light: #e2f5ec;
+      --error: #c8401a;
+      --error-light: #fde8e4;
+      --warning: #b8860b;
+      --border: #d8d4cc;
+      --border-strong: #b0aca4;
+      --shadow-sm: 0 1px 3px rgba(13,15,18,0.08), 0 1px 2px rgba(13,15,18,0.04);
+      --shadow-md: 0 4px 12px rgba(13,15,18,0.10), 0 2px 6px rgba(13,15,18,0.06);
+      --shadow-lg: 0 12px 32px rgba(13,15,18,0.14), 0 4px 12px rgba(13,15,18,0.08);
+      --radius: 6px;
+      --radius-lg: 12px;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    html { font-size: 15px; }
+    body {
+      font-family: var(--font-body);
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── LAYOUT ── */
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--ink);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-logo svg { width: 16px; height: 16px; fill: white; }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: white;
+      letter-spacing: 0.04em;
+    }
+    .brand-sep { color: #444; margin: 0 8px; }
+    .brand-module { font-size: 0.8rem; color: #999; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 400; }
+
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .status-pill.connected { background: rgba(26,138,79,0.2); color: #4ade80; }
+    .status-pill.disconnected { background: rgba(200,64,26,0.2); color: #fb923c; }
+    .status-pill.loading { background: rgba(184,134,11,0.2); color: #fbbf24; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-pill.connected .status-dot { animation: pulse-green 2s infinite; }
+    @keyframes pulse-green {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
+
+    /* ── CONFIG MODAL ── */
+    .config-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #ccc;
+      padding: 5px 12px;
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-family: var(--font-body);
+      transition: all 0.15s;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .config-btn:hover { background: rgba(255,255,255,0.14); color: white; }
+
+    /* ── MAIN CONTENT ── */
+    .main {
+      padding: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .page-subtitle { font-size: 0.85rem; color: var(--ink-muted); margin-top: 4px; }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search-wrap {
+      position: relative;
+    }
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+    .search-input {
+      padding: 8px 12px 8px 34px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      background: white;
+      color: var(--ink);
+      width: 260px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+    .search-input::placeholder { color: var(--ink-muted); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--ink);
+      color: white;
+    }
+    .btn-primary:hover { background: #222; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-accent {
+      background: var(--accent);
+      color: white;
+    }
+    .btn-accent:hover { background: #a83515; transform: translateY(-1px); }
+    .btn-outline {
+      background: white;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--border-strong); background: var(--paper); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-soft);
+    }
+    .btn-ghost:hover { background: var(--paper-warm); }
+    .btn-danger {
+      background: var(--error-light);
+      color: var(--error);
+      border: 1px solid rgba(200,64,26,0.2);
+    }
+    .btn-danger:hover { background: #fbd4cc; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .btn-icon { padding: 7px; border-radius: var(--radius); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* ── CARD ── */
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--ink-muted);
+    }
+    .empty-icon {
+      width: 64px; height: 64px;
+      background: var(--paper-warm);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.5rem;
+    }
+    .empty-title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+    .empty-desc { font-size: 0.875rem; }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      padding: 10px 16px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      background: var(--paper);
+    }
+    th:first-child { border-radius: var(--radius) 0 0 0; padding-left: 20px; }
+    th:last-child { border-radius: 0 var(--radius) 0 0; }
+    td {
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    td:first-child { padding-left: 20px; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--paper); }
+
+    .td-main { font-weight: 500; color: var(--ink); }
+    .td-sub { font-size: 0.78rem; color: var(--ink-muted); margin-top: 2px; }
+    .td-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .badge-empresa { background: #e8f0fe; color: #1a4fc8; }
+    .badge-persona { background: #f0fdf4; color: #15803d; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(13,15,18,0.6);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200;
+      padding: 1rem;
+      animation: fade-in 0.15s ease;
+    }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slide-up 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slide-up {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: white;
+      z-index: 1;
+    }
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .modal-close {
+      width: 32px; height: 32px;
+      border: none; background: var(--paper);
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--ink-muted);
+      transition: all 0.15s;
+      font-size: 1rem;
+    }
+    .modal-close:hover { background: var(--paper-warm); color: var(--ink); }
+    .modal-body { padding: 1.5rem; }
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      position: sticky;
+      bottom: 0;
+      background: white;
+    }
+
+    /* ── FORM ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.col-2 { grid-column: span 2; }
+    .form-group.col-1 { grid-column: span 1; }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+    }
+    label .req { color: var(--accent); margin-left: 2px; }
+
+    input, select, textarea {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--ink);
+      background: white;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+    input.error, select.error { border-color: var(--error); box-shadow: 0 0 0 3px var(--error-light); }
+    input:disabled, select:disabled { background: var(--paper); color: var(--ink-muted); cursor: not-allowed; }
+
+    .field-error { font-size: 0.75rem; color: var(--error); display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+    .field-hint { font-size: 0.75rem; color: var(--ink-muted); margin-top: 2px; }
+
+    .nit-group {
+      display: flex; gap: 8px; align-items: flex-start;
+    }
+    .nit-group input:first-child { flex: 1; }
+    .dv-box {
+      min-width: 52px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-weight: 700;
+      font-size: 1rem;
+      text-align: center;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .dv-label { font-size: 0.7rem; color: var(--ink-muted); text-align: center; margin-top: 3px; }
+
+    /* ── SECTION TITLE IN FORM ── */
+    .form-section-title {
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+      grid-column: span 2;
+    }
+
+    /* ── CONFIG PANEL ── */
+    .config-modal { max-width: 520px; }
+    .config-info {
+      background: var(--paper);
+      border-radius: var(--radius);
+      padding: 1rem;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      line-height: 1.7;
+      margin-bottom: 1rem;
+    }
+    .config-info strong { color: var(--ink); }
+    .config-info a { color: var(--accent-2); }
+    .config-info code {
+      background: var(--border);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.78rem;
+    }
+
+    /* ── CONFIRM MODAL ── */
+    .confirm-modal { max-width: 400px; }
+    .confirm-icon { width: 48px; height: 48px; background: var(--error-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; font-size: 1.25rem; }
+
+    /* ── TOAST ── */
+    .toast-container {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      display: flex; flex-direction: column; gap: 8px;
+      z-index: 300;
+    }
+    .toast {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px;
+      background: var(--ink);
+      color: white;
+      border-radius: var(--radius-lg);
+      font-size: 0.875rem;
+      box-shadow: var(--shadow-lg);
+      animation: toast-in 0.25s cubic-bezier(0.16,1,0.3,1);
+      min-width: 280px;
+      max-width: 380px;
+    }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .toast.success { background: #0f2a1a; border-left: 3px solid #4ade80; }
+    .toast.error { background: #2a0f0f; border-left: 3px solid #fb923c; }
+    .toast-icon { font-size: 1rem; }
+
+    /* ── LOADING ── */
+    .loading-spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-spinner.dark {
+      border-color: rgba(13,15,18,0.15);
+      border-top-color: var(--ink);
+    }
+
+    .table-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 3rem; color: var(--ink-muted); font-size: 0.875rem; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      .main { padding: 1rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.col-2, .form-group.col-1, .form-section-title { grid-column: span 1; }
+      .page-header { flex-direction: column; align-items: flex-start; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+/* ═══════════════════════════════════════════════════════
+   DATA — Colombia Departments & Municipalities
+═══════════════════════════════════════════════════════ */
+const COLOMBIA_DATA = {
+  "Amazonas": ["Leticia","Puerto Nariño"],
+  "Antioquia": ["Medellín","Bello","Itagüí","Envigado","Apartadó","Turbo","Rionegro","Caucasia","Copacabana","Sabaneta","La Estrella","Girardota","Barbosa","Caldas","Andes","Yarumal","Marinilla"],
+  "Arauca": ["Arauca","Arauquita","Saravena","Tame"],
+  "Atlántico": ["Barranquilla","Soledad","Malambo","Sabanalarga","Baranoa","Puerto Colombia"],
+  "Bogotá D.C.": ["Bogotá"],
+  "Bolívar": ["Cartagena","Magangué","Turbaco","El Carmen de Bolívar","Mompós"],
+  "Boyacá": ["Tunja","Duitama","Sogamoso","Chiquinquirá","Paipa"],
+  "Caldas": ["Manizales","La Dorada","Chinchiná","Riosucio"],
+  "Caquetá": ["Florencia","San Vicente del Caguán"],
+  "Casanare": ["Yopal","Aguazul","Villanueva"],
+  "Cauca": ["Popayán","Santander de Quilichao","Puerto Tejada"],
+  "Cesar": ["Valledupar","Aguachica","Codazzi"],
+  "Chocó": ["Quibdó","Istmina","Tadó"],
+  "Córdoba": ["Montería","Lorica","Sahagún","Cereté","Montelíbano"],
+  "Cundinamarca": ["Soacha","Fusagasugá","Facatativá","Zipaquirá","Chía","Mosquera","Madrid","Funza","Cajicá","Tocancipá","Girardot"],
+  "Guainía": ["Inírida"],
+  "Guaviare": ["San José del Guaviare"],
+  "Huila": ["Neiva","Pitalito","Garzón"],
+  "La Guajira": ["Riohacha","Maicao","Uribia"],
+  "Magdalena": ["Santa Marta","Ciénaga","Fundación","El Banco"],
+  "Meta": ["Villavicencio","Acacías","Granada"],
+  "Nariño": ["Pasto","Tumaco","Ipiales"],
+  "Norte de Santander": ["Cúcuta","Ocaña","Pamplona","Villa del Rosario"],
+  "Putumayo": ["Mocoa","Puerto Asís"],
+  "Quindío": ["Armenia","Calarcá","Montenegro"],
+  "Risaralda": ["Pereira","Dosquebradas","Santa Rosa de Cabal"],
+  "San Andrés y Providencia": ["San Andrés","Providencia"],
+  "Santander": ["Bucaramanga","Floridablanca","Girón","Piedecuesta","Barrancabermeja"],
+  "Sucre": ["Sincelejo","Corozal","Sampués"],
+  "Tolima": ["Ibagué","Espinal","Melgar","Honda"],
+  "Valle del Cauca": ["Cali","Buenaventura","Palmira","Tuluá","Buga","Buenaventura","Cartago"],
+  "Vaupés": ["Mitú"],
+  "Vichada": ["Puerto Carreño"]
+};
+
+const DEPARTMENTS = Object.keys(COLOMBIA_DATA).sort();
+
+const DOC_TYPES_PERSONA = [
+  "Registro Civil",
+  "Tarjeta de Identidad",
+  "Cedula de Ciudadania",
+  "Tarjeta de Extranjeria",
+  "Cedula de Extranjeria",
+  "Pasaporte Colombiano"
+];
+
+/* ═══════════════════════════════════════════════════════
+   UTILITY FUNCTIONS
+═══════════════════════════════════════════════════════ */
+function calcDV(nit) {
+  const str = String(nit).replace(/\D/g,'');
+  if (str.length < 1) return '';
+  const weights = [71,67,59,53,47,43,41,37,29,23,19,17,13,7,3];
+  const digits = str.split('').map(Number);
+  // Align from the right
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    const wIdx = weights.length - digits.length + i;
+    if (wIdx >= 0) sum += digits[i] * weights[wIdx];
+  }
+  const rest = sum % 11;
+  return rest > 1 ? 11 - rest : rest;
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/* ═══════════════════════════════════════════════════════
+   GOOGLE SHEETS SERVICE
+═══════════════════════════════════════════════════════ */
+const SHEET_HEADERS = [
+  'ID','Razon Social','Tipo de Persona','Tipo de Documento',
+  'Numero de Documento','Departamento','Municipio','Ciudad',
+  'Direccion','Telefono','Correo','Fecha de Nacimiento','Fecha de Creacion'
+];
+
+function rowToClient(row) {
+  if (!row || row.length < 2) return null;
+  const [id, razonSocial, tipoPersona, tipoDocumento, numeroDocumento,
+    departamento, municipio, ciudad, direccion, telefono, correo,
+    fechaNacimiento, fechaCreacion] = row;
+  if (!id || id === 'ID') return null;
+  return { id, razonSocial, tipoPersona, tipoDocumento, numeroDocumento,
+    departamento, municipio, ciudad, direccion, telefono, correo,
+    fechaNacimiento, fechaCreacion };
+}
+
+function clientToRow(c) {
+  const docNum = c.tipoDocumento === 'NIT'
+    ? `${c.numeroDocumento}-${calcDV(c.numeroDocumento)}`
+    : c.numeroDocumento;
+  return [
+    c.id, c.razonSocial, c.tipoPersona, c.tipoDocumento,
+    docNum, c.departamento, c.municipio, c.ciudad || '',
+    c.direccion, c.telefono, c.correo, c.fechaNacimiento || '',
+    c.fechaCreacion || new Date().toISOString().split('T')[0]
+  ];
+}
+
+async function sheetsRequest(method, url, body, apiKey) {
+  const sep = url.includes('?') ? '&' : '?';
+  const fullUrl = `${url}${sep}key=${apiKey}`;
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(fullUrl, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+/* Fallback: OAuth token based (user provides access_token) */
+async function sheetsRequestOAuth(method, url, body, token) {
+  const opts = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function loadClients(config) {
+  const BASE = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/Clientes`;
+  let data;
+  if (config.authMode === 'apikey') {
+    data = await sheetsRequest('GET', BASE, null, config.apiKey);
+  } else {
+    data = await sheetsRequestOAuth('GET', BASE, null, config.accessToken);
+  }
+  const rows = data.values || [];
+  return rows.slice(1).map(rowToClient).filter(Boolean);
+}
+
+async function ensureHeaders(config) {
+  const BASE = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/Clientes`;
+  try {
+    let data;
+    if (config.authMode === 'apikey') {
+      data = await sheetsRequest('GET', BASE + '!A1:M1', null, config.apiKey);
+    } else {
+      data = await sheetsRequestOAuth('GET', BASE + '!A1:M1', null, config.accessToken);
+    }
+    const firstRow = (data.values || [])[0] || [];
+    if (firstRow[0] !== 'ID') {
+      await writeRow(config, 1, SHEET_HEADERS);
+    }
+  } catch(e) {
+    await writeRow(config, 1, SHEET_HEADERS);
+  }
+}
+
+async function appendClient(config, client) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/Clientes:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
+  const body = { values: [clientToRow(client)] };
+  if (config.authMode === 'apikey') {
+    await sheetsRequest('POST', url, body, config.apiKey);
+  } else {
+    await sheetsRequestOAuth('POST', url, body, config.accessToken);
+  }
+}
+
+async function updateClient(config, rowIndex, client) {
+  // rowIndex is 1-based row in sheet (2 = first data row)
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/Clientes!A${rowIndex}:M${rowIndex}?valueInputOption=RAW`;
+  const body = { values: [clientToRow(client)] };
+  if (config.authMode === 'apikey') {
+    await sheetsRequest('PUT', url, body, config.apiKey);
+  } else {
+    await sheetsRequestOAuth('PUT', url, body, config.accessToken);
+  }
+}
+
+async function deleteRow(config, rowIndex) {
+  // Delete row by clearing it then compacting (use batchUpdate for proper delete)
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}:batchUpdate`;
+  // First get sheet ID (tab id)
+  const metaUrl = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}`;
+  let meta;
+  if (config.authMode === 'apikey') {
+    meta = await sheetsRequest('GET', metaUrl, null, config.apiKey);
+  } else {
+    meta = await sheetsRequestOAuth('GET', metaUrl, null, config.accessToken);
+  }
+  const sheet = (meta.sheets || []).find(s => s.properties.title === 'Clientes');
+  const sheetId = sheet ? sheet.properties.sheetId : 0;
+
+  const body = {
+    requests: [{
+      deleteDimension: {
+        range: {
+          sheetId,
+          dimension: 'ROWS',
+          startIndex: rowIndex - 1,
+          endIndex: rowIndex
+        }
+      }
+    }]
+  };
+  if (config.authMode === 'apikey') {
+    await sheetsRequest('POST', url, body, config.apiKey);
+  } else {
+    await sheetsRequestOAuth('POST', url, body, config.accessToken);
+  }
+}
+
+async function writeRow(config, rowIndex, values) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/Clientes!A${rowIndex}:M${rowIndex}?valueInputOption=RAW`;
+  const body = { values: [values] };
+  if (config.authMode === 'apikey') {
+    await sheetsRequest('PUT', url, body, config.apiKey);
+  } else {
+    await sheetsRequestOAuth('PUT', url, body, config.accessToken);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   VALIDATION
+═══════════════════════════════════════════════════════ */
+function validateClient(form, existingClients, editingId) {
+  const errors = {};
+  if (!form.razonSocial?.trim()) errors.razonSocial = 'La razón social es requerida';
+  if (!form.tipoPersona) errors.tipoPersona = 'Seleccione el tipo de persona';
+  if (!form.tipoDocumento) errors.tipoDocumento = 'Seleccione el tipo de documento';
+  if (!form.numeroDocumento?.trim()) {
+    errors.numeroDocumento = 'El número de documento es requerido';
+  } else if (!/^\d+$/.test(form.numeroDocumento)) {
+    errors.numeroDocumento = 'Solo se permiten dígitos';
+  } else {
+    const dup = existingClients.find(c =>
+      c.id !== editingId &&
+      c.numeroDocumento?.replace(/-\d$/, '') === form.numeroDocumento
+    );
+    if (dup) errors.numeroDocumento = 'Ya existe un cliente con este número de documento';
+  }
+  if (!form.departamento) errors.departamento = 'Seleccione un departamento';
+  if (!form.municipio) errors.municipio = 'Seleccione un municipio';
+  if (!form.direccion?.trim()) {
+    errors.direccion = 'La dirección es requerida';
+  } else if (!/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s#\-\.]+$/.test(form.direccion)) {
+    errors.direccion = 'Solo letras, números y espacios';
+  }
+  if (!form.telefono?.trim()) {
+    errors.telefono = 'El teléfono es requerido';
+  } else if (!/^\d+$/.test(form.telefono)) {
+    errors.telefono = 'Solo se permiten dígitos, sin espacios';
+  }
+  if (!form.correo?.trim()) {
+    errors.correo = 'El correo es requerido';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo)) {
+    errors.correo = 'Formato inválido: usuario@dominio.com';
+  }
+  return errors;
+}
+
+/* ═══════════════════════════════════════════════════════
+   EMPTY FORM
+═══════════════════════════════════════════════════════ */
+const emptyForm = {
+  razonSocial: '', tipoPersona: '', tipoDocumento: '',
+  numeroDocumento: '', departamento: '', municipio: '',
+  ciudad: '', direccion: '', telefono: '', correo: '', fechaNacimiento: ''
+};
+
+/* ═══════════════════════════════════════════════════════
+   TOAST HOOK
+═══════════════════════════════════════════════════════ */
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const show = useCallback((msg, type = 'success') => {
+    const id = Date.now();
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
+  }, []);
+  return { toasts, show };
+}
+
+/* ═══════════════════════════════════════════════════════
+   CONFIG MODAL
+═══════════════════════════════════════════════════════ */
+function ConfigModal({ config, onSave, onClose }) {
+  const [form, setForm] = useState({
+    sheetId: config?.sheetId || '',
+    authMode: config?.authMode || 'apikey',
+    apiKey: config?.apiKey || '',
+    accessToken: config?.accessToken || '',
+  });
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal config-modal">
+        <div className="modal-header">
+          <span className="modal-title">⚙ Configuración Google Sheets</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div className="config-info">
+            <strong>Pasos para configurar:</strong><br/>
+            1. Crea un proyecto en <a href="https://console.cloud.google.com" target="_blank">Google Cloud Console</a><br/>
+            2. Activa la <strong>Google Sheets API v4</strong><br/>
+            3. Genera una <strong>API Key</strong> (modo lectura/escritura pública) o usa <strong>OAuth 2.0</strong> (recomendado)<br/>
+            4. Crea un Google Sheet con una hoja llamada <code>Clientes</code><br/>
+            5. Copia el ID del sheet desde la URL: <code>https://docs.google.com/spreadsheets/d/<strong>[SHEET_ID]</strong>/edit</code>
+          </div>
+
+          <div className="form-grid" style={{gridTemplateColumns:'1fr'}}>
+            <div className="form-group">
+              <label>ID del Google Sheet <span className="req">*</span></label>
+              <input
+                value={form.sheetId}
+                onChange={e => set('sheetId', e.target.value)}
+                placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"
+              />
+              <span className="field-hint">Lo encuentras en la URL del Sheet</span>
+            </div>
+
+            <div className="form-group">
+              <label>Modo de autenticación</label>
+              <select value={form.authMode} onChange={e => set('authMode', e.target.value)}>
+                <option value="apikey">API Key (requiere Sheet público)</option>
+                <option value="oauth">OAuth 2.0 (Access Token)</option>
+              </select>
+            </div>
+
+            {form.authMode === 'apikey' ? (
+              <div className="form-group">
+                <label>API Key <span className="req">*</span></label>
+                <input
+                  type="password"
+                  value={form.apiKey}
+                  onChange={e => set('apiKey', e.target.value)}
+                  placeholder="AIza..."
+                />
+                <span className="field-hint">El Sheet debe tener acceso público o con la API Key habilitada</span>
+              </div>
+            ) : (
+              <div className="form-group">
+                <label>Access Token OAuth 2.0 <span className="req">*</span></label>
+                <input
+                  type="password"
+                  value={form.accessToken}
+                  onChange={e => set('accessToken', e.target.value)}
+                  placeholder="ya29...."
+                />
+                <span className="field-hint">Obtén el token con Google OAuth Playground o implementa el flujo OAuth</span>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-outline" onClick={onClose}>Cancelar</button>
+          <button
+            className="btn btn-primary"
+            onClick={() => onSave(form)}
+            disabled={!form.sheetId || (form.authMode === 'apikey' ? !form.apiKey : !form.accessToken)}
+          >
+            Guardar configuración
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   CLIENT FORM MODAL
+═══════════════════════════════════════════════════════ */
+function ClientFormModal({ client, clients, onSave, onClose, loading }) {
+  const isEdit = !!client?.id;
+  const [form, setForm] = useState(isEdit ? { ...client } : { ...emptyForm });
+  const [errors, setErrors] = useState({});
+  const [dv, setDv] = useState('');
+
+  const set = (k, v) => {
+    setForm(f => {
+      const next = { ...f, [k]: v };
+      // Tipo persona → bloquear tipo doc
+      if (k === 'tipoPersona') {
+        if (v === 'Empresa') next.tipoDocumento = 'NIT';
+        else next.tipoDocumento = '';
+      }
+      // Department change → reset municipio
+      if (k === 'departamento') next.municipio = '';
+      return next;
+    });
+    if (errors[k]) setErrors(e => { const n = {...e}; delete n[k]; return n; });
+  };
+
+  // Auto-calc DV
+  useEffect(() => {
+    if (form.tipoDocumento === 'NIT' && form.numeroDocumento?.length >= 5) {
+      setDv(String(calcDV(form.numeroDocumento)));
+    } else {
+      setDv('');
+    }
+  }, [form.numeroDocumento, form.tipoDocumento]);
+
+  const municipios = form.departamento ? (COLOMBIA_DATA[form.departamento] || []) : [];
+
+  const handleSubmit = () => {
+    const errs = validateClient(form, clients, client?.id);
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      return;
+    }
+    onSave({ ...form, id: client?.id || generateId(), fechaCreacion: client?.fechaCreacion || new Date().toISOString().split('T')[0] });
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-header">
+          <span className="modal-title">{isEdit ? '✏ Editar Cliente' : '＋ Nuevo Cliente'}</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div className="form-grid">
+            <div className="form-section-title">Información básica</div>
+
+            <div className="form-group col-2">
+              <label>Razón Social <span className="req">*</span></label>
+              <input
+                value={form.razonSocial}
+                onChange={e => set('razonSocial', e.target.value)}
+                placeholder="Nombre de la empresa o persona"
+                className={errors.razonSocial ? 'error' : ''}
+              />
+              {errors.razonSocial && <span className="field-error">⚠ {errors.razonSocial}</span>}
+            </div>
+
+            <div className="form-group">
+              <label>Tipo de Persona <span className="req">*</span></label>
+              <select value={form.tipoPersona} onChange={e => set('tipoPersona', e.target.value)} className={errors.tipoPersona ? 'error' : ''}>
+                <option value="">Seleccionar...</option>
+                <option>Empresa</option>
+                <option>Persona</option>
+              </select>
+              {errors.tipoPersona && <span className="field-error">⚠ {errors.tipoPersona}</span>}
+            </div>
+
+            <div className="form-group">
+              <label>Tipo de Documento <span className="req">*</span></label>
+              {form.tipoPersona === 'Empresa' ? (
+                <input value="NIT" disabled />
+              ) : (
+                <select value={form.tipoDocumento} onChange={e => set('tipoDocumento', e.target.value)} className={errors.tipoDocumento ? 'error' : ''} disabled={!form.tipoPersona}>
+                  <option value="">Seleccionar...</option>
+                  {DOC_TYPES_PERSONA.map(t => <option key={t}>{t}</option>)}
+                </select>
+              )}
+              {errors.tipoDocumento && <span className="field-error">⚠ {errors.tipoDocumento}</span>}
+            </div>
+
+            <div className="form-group col-2">
+              <label>Número de Documento <span className="req">*</span></label>
+              {form.tipoDocumento === 'NIT' ? (
+                <div>
+                  <div className="nit-group">
+                    <input
+                      value={form.numeroDocumento}
+                      onChange={e => set('numeroDocumento', e.target.value.replace(/\D/g,''))}
+                      placeholder="Ej: 900123456"
+                      className={errors.numeroDocumento ? 'error' : ''}
+                      maxLength={15}
+                    />
+                    <div>
+                      <div className="dv-box">{dv !== '' ? dv : '–'}</div>
+                      <div className="dv-label">DV</div>
+                    </div>
+                  </div>
+                  {dv !== '' && <span className="field-hint">✓ Se guardará como: {form.numeroDocumento}-{dv}</span>}
+                </div>
+              ) : (
+                <input
+                  value={form.numeroDocumento}
+                  onChange={e => set('numeroDocumento', e.target.value.replace(/\D/g,''))}
+                  placeholder="Solo dígitos"
+                  className={errors.numeroDocumento ? 'error' : ''}
+                  maxLength={20}
+                />
+              )}
+              {errors.numeroDocumento && <span className="field-error">⚠ {errors.numeroDocumento}</span>}
+            </div>
+
+            <div className="form-section-title" style={{marginTop:'0.5rem'}}>Ubicación</div>
+
+            <div className="form-group">
+              <label>Departamento <span className="req">*</span></label>
+              <select value={form.departamento} onChange={e => set('departamento', e.target.value)} className={errors.departamento ? 'error' : ''}>
+                <option value="">Seleccionar...</option>
+                {DEPARTMENTS.map(d => <option key={d}>{d}</option>)}
+              </select>
+              {errors.departamento && <span className="field-error">⚠ {errors.departamento}</span>}
+            </div>
+
+            <div className="form-group">
+              <label>Municipio <span className="req">*</span></label>
+              <select value={form.municipio} onChange={e => set('municipio', e.target.value)} disabled={!form.departamento} className={errors.municipio ? 'error' : ''}>
+                <option value="">Seleccionar...</option>
+                {municipios.map(m => <option key={m}>{m}</option>)}
+              </select>
+              {errors.municipio && <span className="field-error">⚠ {errors.municipio}</span>}
+            </div>
+
+            <div className="form-group col-2">
+              <label>Ciudad</label>
+              <input
+                value={form.ciudad}
+                onChange={e => set('ciudad', e.target.value)}
+                placeholder="Ciudad (opcional)"
+              />
+            </div>
+
+            <div className="form-group col-2">
+              <label>Dirección <span className="req">*</span></label>
+              <input
+                value={form.direccion}
+                onChange={e => set('direccion', e.target.value)}
+                placeholder="Calle 123 # 45-67"
+                className={errors.direccion ? 'error' : ''}
+              />
+              {errors.direccion && <span className="field-error">⚠ {errors.direccion}</span>}
+            </div>
+
+            <div className="form-section-title" style={{marginTop:'0.5rem'}}>Contacto</div>
+
+            <div className="form-group">
+              <label>Teléfono <span className="req">*</span></label>
+              <input
+                value={form.telefono}
+                onChange={e => set('telefono', e.target.value.replace(/\D/g,''))}
+                placeholder="3001234567"
+                className={errors.telefono ? 'error' : ''}
+                maxLength={15}
+              />
+              {errors.telefono && <span className="field-error">⚠ {errors.telefono}</span>}
+            </div>
+
+            <div className="form-group">
+              <label>Correo Electrónico <span className="req">*</span></label>
+              <input
+                type="email"
+                value={form.correo}
+                onChange={e => set('correo', e.target.value)}
+                placeholder="usuario@empresa.com"
+                className={errors.correo ? 'error' : ''}
+              />
+              {errors.correo && <span className="field-error">⚠ {errors.correo}</span>}
+            </div>
+
+            <div className="form-group col-2">
+              <label>Fecha de Nacimiento</label>
+              <input
+                type="date"
+                value={form.fechaNacimiento}
+                onChange={e => set('fechaNacimiento', e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-outline" onClick={onClose} disabled={loading}>Cancelar</button>
+          <button className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
+            {loading ? <><span className="loading-spinner"></span> Guardando…</> : (isEdit ? 'Actualizar' : 'Crear cliente')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   CONFIRM MODAL
+═══════════════════════════════════════════════════════ */
+function ConfirmModal({ client, onConfirm, onClose, loading }) {
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal confirm-modal">
+        <div className="modal-header">
+          <span className="modal-title">Confirmar eliminación</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body" style={{textAlign:'center'}}>
+          <div className="confirm-icon" style={{margin:'0 auto 1rem'}}>🗑</div>
+          <p style={{marginBottom:'0.5rem'}}>¿Estás seguro de que deseas eliminar al cliente?</p>
+          <p style={{fontWeight:600, fontSize:'1rem'}}>{client?.razonSocial}</p>
+          <p style={{fontSize:'0.8rem', color:'var(--ink-muted)', marginTop:'0.5rem'}}>Esta acción también eliminará la fila del Google Sheet y no se puede deshacer.</p>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-outline" onClick={onClose} disabled={loading}>Cancelar</button>
+          <button className="btn btn-danger" onClick={onConfirm} disabled={loading}>
+            {loading ? <><span className="loading-spinner dark"></span> Eliminando…</> : 'Sí, eliminar'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN APP
+═══════════════════════════════════════════════════════ */
+function App() {
+  const { toasts, show: showToast } = useToast();
+
+  // Config
+  const [config, setConfig] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('visionbi_config') || 'null'); } catch { return null; }
+  });
+  const [showConfig, setShowConfig] = useState(false);
+
+  // Connection state
+  const [connStatus, setConnStatus] = useState('disconnected'); // connected | disconnected | loading
+  const [connError, setConnError] = useState('');
+
+  // Clients
+  const [clients, setClients] = useState([]);
+  const [tableLoading, setTableLoading] = useState(false);
+
+  // Search
+  const [search, setSearch] = useState('');
+
+  // Modals
+  const [showForm, setShowForm] = useState(false);
+  const [editClient, setEditClient] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [formLoading, setFormLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Row index map (sheet row for each client id)
+  const rowMap = useRef({});
+
+  /* ── LOAD ── */
+  const fetchClients = useCallback(async (cfg = config) => {
+    if (!cfg) return;
+    setTableLoading(true);
+    setConnStatus('loading');
+    try {
+      await ensureHeaders(cfg);
+      const data = await loadClients(cfg);
+      // Build row map
+      const map = {};
+      data.forEach((c, i) => { map[c.id] = i + 2; }); // +2: row 1 = headers
+      rowMap.current = map;
+      setClients(data);
+      setConnStatus('connected');
+      setConnError('');
+    } catch(e) {
+      setConnStatus('disconnected');
+      setConnError(e.message);
+      showToast('Error al conectar con Google Sheets: ' + e.message, 'error');
+    } finally {
+      setTableLoading(false);
+    }
+  }, [config]);
+
+  useEffect(() => { if (config) fetchClients(); }, []);
+
+  /* ── SAVE CONFIG ── */
+  const handleSaveConfig = (cfg) => {
+    setConfig(cfg);
+    localStorage.setItem('visionbi_config', JSON.stringify(cfg));
+    setShowConfig(false);
+    fetchClients(cfg);
+  };
+
+  /* ── CREATE / UPDATE ── */
+  const handleSave = async (formData) => {
+    if (!config) { showToast('Configura Google Sheets primero', 'error'); return; }
+    setFormLoading(true);
+    try {
+      const isEdit = clients.some(c => c.id === formData.id);
+      if (isEdit) {
+        const rowIdx = rowMap.current[formData.id];
+        await updateClient(config, rowIdx, formData);
+        setClients(cs => cs.map(c => c.id === formData.id ? formData : c));
+        showToast('Cliente actualizado correctamente');
+      } else {
+        await appendClient(config, formData);
+        const newClients = [...clients, formData];
+        setClients(newClients);
+        // Update row map
+        rowMap.current[formData.id] = newClients.length + 1; // +1 for header
+        showToast('Cliente creado correctamente');
+      }
+      setShowForm(false);
+      setEditClient(null);
+      // Refresh to sync row indices
+      setTimeout(() => fetchClients(), 800);
+    } catch(e) {
+      showToast('Error al guardar: ' + e.message, 'error');
+    } finally {
+      setFormLoading(false);
+    }
+  };
+
+  /* ── DELETE ── */
+  const handleDelete = async () => {
+    if (!config || !deleteTarget) return;
+    setDeleteLoading(true);
+    try {
+      const rowIdx = rowMap.current[deleteTarget.id];
+      await deleteRow(config, rowIdx);
+      setClients(cs => cs.filter(c => c.id !== deleteTarget.id));
+      showToast('Cliente eliminado del Sheet');
+      setDeleteTarget(null);
+      setTimeout(() => fetchClients(), 800);
+    } catch(e) {
+      showToast('Error al eliminar: ' + e.message, 'error');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  /* ── FILTER ── */
+  const filtered = clients.filter(c => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      c.razonSocial?.toLowerCase().includes(q) ||
+      c.numeroDocumento?.toLowerCase().includes(q) ||
+      c.correo?.toLowerCase().includes(q) ||
+      c.departamento?.toLowerCase().includes(q) ||
+      c.municipio?.toLowerCase().includes(q)
+    );
+  });
+
+  /* ── STATUS LABEL ── */
+  const statusLabel = connStatus === 'connected'
+    ? 'Conectado' : connStatus === 'loading'
+    ? 'Conectando…' : 'Sin conexión';
+
+  return (
+    <div className="app-shell">
+      {/* TOPBAR */}
+      <header className="topbar">
+        <div className="topbar-brand">
+          <div className="brand-logo">
+            <svg viewBox="0 0 16 16"><polygon points="8,1 15,13 1,13"/></svg>
+          </div>
+          <span className="brand-name">Vision BI</span>
+          <span className="brand-sep">·</span>
+          <span className="brand-module">Gestión de Clientes</span>
+        </div>
+        <div className="topbar-right">
+          <div className={`status-pill ${connStatus}`}>
+            <div className="status-dot"></div>
+            {statusLabel}
+            {connError && <span title={connError}> ⚠</span>}
+          </div>
+          <button className="config-btn" onClick={() => setShowConfig(true)}>
+            ⚙ Configurar Sheet
+          </button>
+        </div>
+      </header>
+
+      {/* MAIN */}
+      <main className="main">
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Clientes</h1>
+            <p className="page-subtitle">
+              {clients.length} cliente{clients.length !== 1 ? 's' : ''} registrado{clients.length !== 1 ? 's' : ''}
+              {config ? ` · Sheet: ${config.sheetId.slice(0,12)}…` : ' · Sin Sheet configurado'}
+            </p>
+          </div>
+          <div className="toolbar">
+            <div className="search-wrap">
+              <span className="search-icon">🔍</span>
+              <input
+                className="search-input"
+                placeholder="Buscar cliente…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            <button
+              className="btn btn-outline btn-sm"
+              onClick={() => fetchClients()}
+              disabled={tableLoading || !config}
+              title="Recargar desde Sheet"
+            >
+              ↺ Sync
+            </button>
+            <button
+              className="btn btn-primary"
+              onClick={() => { setEditClient(null); setShowForm(true); }}
+              disabled={!config}
+            >
+              + Nuevo cliente
+            </button>
+          </div>
+        </div>
+
+        {!config && (
+          <div className="card" style={{padding:'2rem', textAlign:'center', marginBottom:'1.5rem'}}>
+            <p style={{marginBottom:'1rem', color:'var(--ink-soft)'}}>
+              Para comenzar, configura la conexión con tu Google Sheet.
+            </p>
+            <button className="btn btn-accent" onClick={() => setShowConfig(true)}>
+              ⚙ Configurar Google Sheets
+            </button>
+          </div>
+        )}
+
+        <div className="card">
+          {tableLoading ? (
+            <div className="table-loading">
+              <div className="loading-spinner dark"></div>
+              Cargando clientes desde Google Sheets…
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">{search ? '🔎' : '👥'}</div>
+              <div className="empty-title">
+                {search ? 'Sin resultados' : 'Sin clientes registrados'}
+              </div>
+              <div className="empty-desc">
+                {search
+                  ? `No se encontraron clientes para "${search}"`
+                  : config
+                    ? 'Crea tu primer cliente con el botón "Nuevo cliente"'
+                    : 'Configura Google Sheets para comenzar'}
+              </div>
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Razón Social</th>
+                    <th>Documento</th>
+                    <th>Ubicación</th>
+                    <th>Contacto</th>
+                    <th>Tipo</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map(c => (
+                    <tr key={c.id}>
+                      <td>
+                        <div className="td-main">{c.razonSocial}</div>
+                        {c.fechaCreacion && <div className="td-sub">Desde {formatDate(c.fechaCreacion)}</div>}
+                      </td>
+                      <td>
+                        <div className="td-main">{c.numeroDocumento}</div>
+                        <div className="td-sub">{c.tipoDocumento}</div>
+                      </td>
+                      <td>
+                        <div className="td-main">{c.municipio}</div>
+                        <div className="td-sub">{c.departamento}</div>
+                      </td>
+                      <td>
+                        <div>{c.correo}</div>
+                        <div className="td-sub">{c.telefono}</div>
+                      </td>
+                      <td>
+                        <span className={`badge ${c.tipoPersona === 'Empresa' ? 'badge-empresa' : 'badge-persona'}`}>
+                          {c.tipoPersona}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="td-actions">
+                          <button
+                            className="btn btn-outline btn-sm btn-icon"
+                            title="Editar"
+                            onClick={() => { setEditClient(c); setShowForm(true); }}
+                          >✏</button>
+                          <button
+                            className="btn btn-danger btn-sm btn-icon"
+                            title="Eliminar"
+                            onClick={() => setDeleteTarget(c)}
+                          >🗑</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* MODALS */}
+      {showConfig && (
+        <ConfigModal
+          config={config}
+          onSave={handleSaveConfig}
+          onClose={() => setShowConfig(false)}
+        />
+      )}
+      {showForm && (
+        <ClientFormModal
+          client={editClient}
+          clients={clients}
+          onSave={handleSave}
+          onClose={() => { setShowForm(false); setEditClient(null); }}
+          loading={formLoading}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmModal
+          client={deleteTarget}
+          onConfirm={handleDelete}
+          onClose={() => setDeleteTarget(null)}
+          loading={deleteLoading}
+        />
+      )}
+
+      {/* TOASTS */}
+      <div className="toast-container">
+        {toasts.map(t => (
+          <div key={t.id} className={`toast ${t.type}`}>
+            <span className="toast-icon">{t.type === 'success' ? '✓' : '✕'}</span>
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
